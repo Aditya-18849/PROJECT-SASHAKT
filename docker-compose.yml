@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  sashakt_postgres:
+    image: postgis/postgis:15-3.3
+    container_name: sashakt_postgres
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: sashakt_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+
+  sashakt_redis:
+    image: redis:7-alpine
+    container_name: sashakt_redis
+    ports:
+      - "6379:6379"
+
+  nlp_engine:
+    build: 
+      context: ./nlp_engine
+    container_name: sashakt_nlp
+    ports:
+      - "8001:8000"
+
+  api_gateway:
+    build:
+      context: .
+    container_name: sashakt_api
+    environment:
+      - DB_HOST=sashakt_postgres
+      - DB_PORT=5432
+      - DB_USER=admin
+      - DB_PASSWORD=password
+      - DB_NAME=sashakt_db
+      - REDIS_HOST=sashakt_redis
+      - REDIS_PORT=6379
+      - JWT_SECRET=super_secret_key_sashakt
+      - NLP_SERVICE_URL=http://nlp_engine:8000/predict 
+    ports:
+      - "8000:8000"
+    depends_on:
+      - sashakt_postgres
+      - sashakt_redis
+      - nlp_engine
+
+volumes:
+  pg_data:
